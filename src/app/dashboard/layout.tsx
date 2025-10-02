@@ -17,10 +17,10 @@ export default function DashboardLayout({
 }) {
   return (
     <SidebarProvider>
-      <div className="min-h-screen">
+      <div className="relative min-h-screen">
         <Sidebar>
           <SidebarHeader>
-            <div className="flex h-10 items-center justify-between px-2">
+            <div className="flex h-16 items-center justify-between px-2">
               <SidebarTrigger className="md:hidden" />
             </div>
           </SidebarHeader>
@@ -30,9 +30,7 @@ export default function DashboardLayout({
         </Sidebar>
         <SidebarInset>
           <Header />
-          <main className="min-h-[calc(100vh-4rem)] p-4 sm:p-6 lg:p-8">
-            {children}
-          </main>
+          <main className="p-4 sm:p-6 lg:p-8">{children}</main>
         </SidebarInset>
       </div>
       <Toaster />
