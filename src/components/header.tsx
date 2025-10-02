@@ -15,7 +15,7 @@ import { SidebarTrigger } from './ui/sidebar';
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
+    <header className="z-40 flex h-16 w-full shrink-0 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
       <div className="hidden md:block">
         <SidebarTrigger />
       </div>
