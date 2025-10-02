@@ -29,38 +29,40 @@ const RankIndicator = ({ rank }: { rank: number }) => {
 const LeaderboardTable = () => (
     <Card>
         <CardContent className="pt-6">
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                    <TableHead className="w-[80px]">Rank</TableHead>
-                    <TableHead>Player</TableHead>
-                    <TableHead className="hidden md:table-cell">Tier</TableHead>
-                    <TableHead className="text-right">GloryMark</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {leaderboard.map((entry) => (
-                    <TableRow key={entry.rank}>
-                        <TableCell>
-                            <div className="flex h-full w-full items-center justify-center font-bold">
-                                <RankIndicator rank={entry.rank} />
-                            </div>
-                        </TableCell>
-                        <TableCell>
-                            <div className="flex items-center gap-3">
-                                <Avatar>
-                                    <AvatarImage src={entry.user.avatar.imageUrl} alt={entry.user.name} />
-                                    <AvatarFallback>{entry.user.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <span className="font-medium">{entry.user.name}</span>
-                            </div>
-                        </TableCell>
-                        <TableCell className="hidden md:table-cell">{entry.tier}</TableCell>
-                        <TableCell className="text-right font-semibold">{entry.gloryMark.toLocaleString()}</TableCell>
-                    </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
+            <div className="overflow-x-auto">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                        <TableHead className="w-[80px] text-center">Rank</TableHead>
+                        <TableHead>Player</TableHead>
+                        <TableHead className="hidden md:table-cell">Tier</TableHead>
+                        <TableHead className="text-right">GloryMark</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {leaderboard.map((entry) => (
+                        <TableRow key={entry.rank}>
+                            <TableCell>
+                                <div className="flex h-full w-full items-center justify-center font-bold">
+                                    <RankIndicator rank={entry.rank} />
+                                </div>
+                            </TableCell>
+                            <TableCell>
+                                <div className="flex items-center gap-3">
+                                    <Avatar>
+                                        <AvatarImage src={entry.user.avatar.imageUrl} alt={entry.user.name} />
+                                        <AvatarFallback>{entry.user.name.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                    <span className="font-medium">{entry.user.name}</span>
+                                </div>
+                            </TableCell>
+                            <TableCell className="hidden md:table-cell">{entry.tier}</TableCell>
+                            <TableCell className="text-right font-semibold">{entry.gloryMark.toLocaleString()}</TableCell>
+                        </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
         </CardContent>
     </Card>
 )

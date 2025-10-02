@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { mockUser, tiers } from "@/lib/data";
-import { Gem } from "lucide-react";
 
 export default function ProfilePage() {
     const currentUserTier = tiers.find(t => t.name === mockUser.tier);
@@ -25,7 +24,7 @@ export default function ProfilePage() {
       </div>
       
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-1 space-y-6">
             <Card>
                 <CardHeader className="items-center text-center">
                     <Avatar className="size-24 border-4 border-primary shadow-[0_0_15px_hsl(var(--primary))]">
@@ -39,13 +38,10 @@ export default function ProfilePage() {
                     <Badge className="text-base font-bold shadow-[0_0_10px_hsl(var(--primary))]">{mockUser.tier}</Badge>
                 </CardContent>
             </Card>
-        </div>
-
-        <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>Tier Progress</CardTitle>
-                    <CardDescription>Your journey to become a Grandmaster.</CardDescription>
+                    <CardDescription>Your journey to Grandmaster.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="flex justify-between text-sm font-medium mb-2">
@@ -54,12 +50,14 @@ export default function ProfilePage() {
                     </div>
                     <Progress value={tierProgress} />
                     <div className="flex justify-between text-xs text-muted-foreground mt-2">
-                         <span>{mockUser.gloryMark.toLocaleString()} GloryMark</span>
-                         <span>{nextTier ? `${nextTier.minGlory.toLocaleString()} to rank up` : `You are at the highest tier!`}</span>
+                         <span>{mockUser.gloryMark.toLocaleString()} GM</span>
+                         <span>{nextTier ? `${nextTier.minGlory.toLocaleString()} to rank up` : `Highest tier!`}</span>
                     </div>
                 </CardContent>
             </Card>
-            
+        </div>
+
+        <div className="lg:col-span-2">
             <Card>
                 <CardHeader>
                     <CardTitle>ZetraCoin Wallet</CardTitle>

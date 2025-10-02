@@ -30,14 +30,14 @@ export default function TournamentsPage() {
             {tournaments.map((t) => (
                 <Card key={t.id} className="flex flex-col">
                     <CardHeader>
-                        <div className="flex items-center justify-between">
-                            <CardTitle>{t.name}</CardTitle>
-                            <Badge variant={t.status === 'Live' ? 'destructive' : t.status === 'Finished' ? 'outline' : 'default'}>{t.status}</Badge>
+                        <div className="flex items-start justify-between gap-4">
+                            <CardTitle className="leading-tight">{t.name}</CardTitle>
+                            <Badge variant={t.status === 'Live' ? 'destructive' : t.status === 'Finished' ? 'outline' : 'default'} className="shrink-0">{t.status}</Badge>
                         </div>
                         <CardDescription>Starts in: {t.startsIn}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="flex items-baseline justify-center gap-2 rounded-lg border bg-secondary/50 p-4 text-center">
+                        <div className="flex items-center justify-center gap-2 rounded-lg border bg-secondary/50 p-4 text-center">
                             <Trophy className="size-8 text-yellow-500" />
                             <div>
                                 <p className="text-sm font-semibold text-muted-foreground">Prize Pool</p>
