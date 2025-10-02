@@ -83,7 +83,7 @@ export default function RegisterPage() {
       <div className="relative z-10 flex min-h-screen flex-col items-center justify-center p-4">
         <div className="mb-4 flex items-center gap-4">
           <Icons.logo className="size-16 text-primary drop-shadow-[0_0_10px_hsl(var(--primary))]" />
-          <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground drop-shadow-[0_0_10px_hsl(var(--primary))]">
+          <h1 className="font-headline text-6xl font-bold tracking-tighter text-primary-foreground drop-shadow-[0_0_10px_hsl(var(--primary))]">
             Quizetra
           </h1>
         </div>
