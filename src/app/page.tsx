@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Icons } from '@/components/icons';
 
 export default function LanguageSelectionPage() {
   const landingBg = PlaceHolderImages.find(p => p.id === 'landing-bg');
@@ -17,11 +18,11 @@ export default function LanguageSelectionPage() {
             className="object-cover"
          />
       )}
-      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-background/90 backdrop-blur-sm" />
       <div className="relative z-10 flex min-h-screen flex-col items-center justify-center p-4 text-center">
         <div className="mb-8 flex items-center gap-4">
-          <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
-          <h1 className="text-6xl font-bold tracking-tighter text-primary-foreground drop-shadow-md">
+          <Icons.logo className="size-20 text-primary drop-shadow-[0_0_10px_hsl(var(--primary))]"/>
+          <h1 className="text-7xl font-bold tracking-tighter text-primary-foreground drop-shadow-[0_0_10px_hsl(var(--primary))]">
             Quizetra
           </h1>
         </div>
@@ -29,10 +30,10 @@ export default function LanguageSelectionPage() {
           The Ultimate Quiz Arena. Choose your language to start your journey.
         </p>
         <div className="flex flex-col gap-4 sm:flex-row">
-          <Button asChild size="lg" className="px-12 py-8 text-lg">
+          <Button asChild size="lg" className="px-12 py-8 text-lg font-bold shadow-[0_0_15px_hsl(var(--primary))] hover:shadow-[0_0_25px_hsl(var(--primary))] transition-shadow">
             <Link href="/dashboard">Bahasa Indonesia</Link>
           </Button>
-          <Button asChild size="lg" variant="secondary" className="px-12 py-8 text-lg">
+          <Button asChild size="lg" variant="secondary" className="px-12 py-8 text-lg font-bold">
             <Link href="/dashboard">English</Link>
           </Button>
         </div>

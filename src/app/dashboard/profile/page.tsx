@@ -28,7 +28,7 @@ export default function ProfilePage() {
         <div className="lg:col-span-1">
             <Card>
                 <CardHeader className="items-center text-center">
-                    <Avatar className="size-24 border-4 border-primary">
+                    <Avatar className="size-24 border-4 border-primary shadow-[0_0_15px_hsl(var(--primary))]">
                         <AvatarImage src={mockUser.avatar.imageUrl} alt={mockUser.name} />
                         <AvatarFallback className="text-3xl">{mockUser.name.charAt(0)}</AvatarFallback>
                     </Avatar>
@@ -36,7 +36,7 @@ export default function ProfilePage() {
                     <CardDescription>Joined July 2024</CardDescription>
                 </CardHeader>
                 <CardContent className="text-center">
-                    <Badge className="text-base">{mockUser.tier}</Badge>
+                    <Badge className="text-base font-bold shadow-[0_0_10px_hsl(var(--primary))]">{mockUser.tier}</Badge>
                 </CardContent>
             </Card>
         </div>
@@ -48,12 +48,12 @@ export default function ProfilePage() {
                     <CardDescription>Your journey to become a Grandmaster.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="flex justify-between text-sm font-medium mb-1">
+                    <div className="flex justify-between text-sm font-medium mb-2">
                         <span>{currentUserTier?.name}</span>
                         <span>{nextTier?.name || 'Max Tier'}</span>
                     </div>
                     <Progress value={tierProgress} />
-                    <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                    <div className="flex justify-between text-xs text-muted-foreground mt-2">
                          <span>{mockUser.gloryMark.toLocaleString()} GloryMark</span>
                          <span>{nextTier ? `${nextTier.minGlory.toLocaleString()} to rank up` : `You are at the highest tier!`}</span>
                     </div>
@@ -68,7 +68,7 @@ export default function ProfilePage() {
                 <CardContent className="space-y-4">
                      <div className="rounded-lg border bg-secondary/50 p-4">
                         <p className="text-sm font-medium text-muted-foreground">Available for Withdrawal</p>
-                        <p className="text-3xl font-bold text-primary">{mockUser.zetraCoin.toLocaleString('en-US', {minimumFractionDigits: 2})} ZC</p>
+                        <p className="text-3xl font-bold text-primary drop-shadow-[0_0_8px_hsl(var(--primary))]">{mockUser.zetraCoin.toLocaleString('en-US', {minimumFractionDigits: 2})} ZC</p>
                         <p className="text-sm text-muted-foreground">≈ ${(mockUser.zetraCoin * 0.001).toLocaleString('en-US', {minimumFractionDigits: 2})} USD</p>
                      </div>
                      <div className="space-y-2">
