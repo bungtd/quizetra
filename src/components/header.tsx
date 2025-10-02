@@ -14,12 +14,20 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Icons } from './icons';
 import { mockUser } from '@/lib/data';
 import { SidebarTrigger } from './ui/sidebar';
-import { useUser } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 export function Header() {
   const { user, isUserLoading } = useUser();
+  const auth = useAuth();
   const userName = user?.displayName || user?.email?.split('@')[0] || 'Guest';
   const userInitial = userName.charAt(0).toUpperCase();
+
+  const handleLogout = () => {
+    if (auth) {
+      signOut(auth);
+    }
+  };
 
   return (
     <header className="fixed top-0 z-30 flex h-16 w-full shrink-0 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
@@ -72,11 +80,9 @@ export function Header() {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href="/">
-                <Icons.logout />
-                <span>Log out</span>
-              </Link>
+            <DropdownMenuItem onClick={handleLogout}>
+              <Icons.logout />
+              <span>Log out</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
