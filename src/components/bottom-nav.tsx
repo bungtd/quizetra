@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icons } from './icons';
 import { cn } from '@/lib/utils';
+import { useUser } from '@/firebase';
+import { Shield } from 'lucide-react';
 
-const navItems = [
+const baseNavItems = [
   {
     label: 'Home',
     href: '/dashboard',
@@ -33,12 +35,22 @@ const navItems = [
   },
 ];
 
+const adminNavItem = {
+  label: 'Admin',
+  href: '/dashboard/admin',
+  icon: Shield,
+};
+
 export function BottomNav() {
   const pathname = usePathname();
+  const { isAdmin } = useUser();
+
+  const navItems = isAdmin ? [...baseNavItems.slice(0, 4), adminNavItem, ...baseNavItems.slice(4)] : baseNavItems;
+
 
   return (
     <nav className="fixed bottom-0 z-50 w-full border-t bg-sidebar shadow-[0_-5px_15px_-5px_hsl(var(--primary)_/_0.2)] md:hidden">
-      <div className="grid h-16 grid-cols-5">
+      <div className={`grid h-16 grid-cols-${navItems.length}`}>
         {navItems.map((item) => (
           <Link
             key={item.href}

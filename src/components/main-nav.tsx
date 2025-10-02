@@ -16,8 +16,10 @@ import { Icons } from '@/components/icons';
 import { mockUser } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from './ui/button';
+import { useUser } from '@/firebase';
+import { Shield } from 'lucide-react';
 
-const navItems = [
+const baseNavItems = [
   {
     label: 'Dashboard',
     href: '/dashboard',
@@ -50,8 +52,21 @@ const navItems = [
   },
 ];
 
+const adminNavItem = {
+    label: 'Admin',
+    href: '/dashboard/admin',
+    icon: Shield,
+};
+
 export function MainNav() {
   const pathname = usePathname();
+  const { user, isUserLoading } = useUser();
+  const { isAdmin } = useUser();
+  const userName = user?.displayName || user?.email?.split('@')[0] || 'Guest';
+  const userInitial = userName.charAt(0).toUpperCase();
+
+  const navItems = isAdmin ? [...baseNavItems, adminNavItem] : baseNavItems;
+
 
   return (
     <div className="flex h-full flex-col">
@@ -90,12 +105,12 @@ export function MainNav() {
                 <Button asChild className="w-full justify-start" variant="ghost">
                   <Link href="/dashboard/profile" className="flex items-center gap-2">
                     <Avatar className="size-8">
-                      <AvatarImage src={mockUser.avatar.imageUrl} alt={mockUser.name} />
-                      <AvatarFallback>{mockUser.name.charAt(0)}</AvatarFallback>
+                      <AvatarImage src={user?.photoURL || mockUser.avatar.imageUrl} alt={userName} />
+                      <AvatarFallback>{userInitial}</AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col items-start">
-                        <span className="font-semibold">{mockUser.name}</span>
-                        <span className="text-xs text-muted-foreground">{mockUser.tier}</span>
+                        <span className="font-semibold">{userName}</span>
+                        <span className="text-xs text-muted-foreground">{isAdmin ? "Admin" : mockUser.tier}</span>
                     </div>
                   </Link>
                 </Button>
