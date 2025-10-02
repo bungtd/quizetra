@@ -1,6 +1,7 @@
-import type {Metadata} from 'next';
+import type { Metadata } from 'next';
 import './globals.css';
 import { Orbitron } from 'next/font/google';
+import { FirebaseClientProvider } from '@/firebase';
 
 const orbitron = Orbitron({
   subsets: ['latin'],
@@ -19,7 +20,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className={`${orbitron.variable} font-headline antialiased`}>{children}</body>
+      <body className={`${orbitron.variable} font-headline antialiased`}>
+        <FirebaseClientProvider>{children}</FirebaseClientProvider>
+      </body>
     </html>
   );
 }

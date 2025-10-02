@@ -16,19 +16,19 @@ export default function DashboardLayout({
 }) {
   return (
     <SidebarProvider>
-      <div className="flex h-screen w-full flex-col md:flex-row">
-        <Sidebar className="hidden md:flex">
-          <SidebarHeader>
-            <div className="flex h-16 items-center justify-between px-2" />
-          </SidebarHeader>
-          <SidebarContent>
-            <MainNav />
-          </SidebarContent>
-        </Sidebar>
-        <div className="flex w-full flex-1 flex-col overflow-hidden">
-          <Header />
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 hide-scrollbar">
-            <div className="pb-16 md:pb-0">{children}</div>
+      <div className="flex h-screen flex-col">
+        <Header />
+        <div className="flex flex-1 overflow-hidden">
+          <Sidebar className="hidden md:flex">
+            <SidebarHeader>
+              <div className="flex h-16 items-center justify-between px-2" />
+            </SidebarHeader>
+            <SidebarContent>
+              <MainNav />
+            </SidebarContent>
+          </Sidebar>
+          <main className="flex-1 overflow-y-auto pt-16 hide-scrollbar">
+            <div className="p-4 sm:p-6 lg:p-8 pb-16 md:pb-0">{children}</div>
           </main>
         </div>
         <BottomNav />
