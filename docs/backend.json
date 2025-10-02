@@ -1,0 +1,684 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Quizetra platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "username": {
+          "type": "string",
+          "description": "The user's display name or username."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "zetraCoinBalance": {
+          "type": "number",
+          "description": "The user's current balance of ZetraCoin."
+        },
+        "gloryMarkBalance": {
+          "type": "number",
+          "description": "The user's current balance of GloryMark."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "The user's preferred language (e.g., 'en', 'id')."
+        },
+        "referralCode": {
+          "type": "string",
+          "description": "The unique referral code assigned to the user."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "zetraCoinBalance",
+        "gloryMarkBalance",
+        "preferredLanguage"
+      ]
+    },
+    "Quiz": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Quiz",
+      "type": "object",
+      "description": "Represents a quiz in the Quizetra platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the quiz."
+        },
+        "language": {
+          "type": "string",
+          "description": "The language of the quiz (e.g., 'en', 'id')."
+        },
+        "questions": {
+          "type": "array",
+          "description": "The list of question ID's associated with this quiz.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "language",
+        "questions"
+      ]
+    },
+    "Question": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Question",
+      "type": "object",
+      "description": "Represents a question within a quiz.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the question."
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Reference to Quiz. (Relationship: Quiz 1:N Question)"
+        },
+        "text": {
+          "type": "string",
+          "description": "The text of the question."
+        },
+        "imageUri": {
+          "type": "string",
+          "description": "URI of an image associated with the question (optional).",
+          "format": "uri"
+        },
+        "correctAnswerIndex": {
+          "type": "number",
+          "description": "The index of the correct answer option in the answers array."
+        },
+        "answers": {
+          "type": "array",
+          "description": "The answer options for the question.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "answerImageUris": {
+          "type": "array",
+          "description": "The URI's of images associated with the answers.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "text",
+        "correctAnswerIndex",
+        "answers"
+      ]
+    },
+    "ZetraCoinTransaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ZetraCoinTransaction",
+      "type": "object",
+      "description": "Represents a transaction of ZetraCoin.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the transaction."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N ZetraCoinTransaction)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of ZetraCoin added or subtracted (negative for subtraction)."
+        },
+        "transactionType": {
+          "type": "string",
+          "description": "The type of transaction (e.g., 'quiz_reward', 'tournament_win', 'purchase', 'withdrawal')."
+        },
+        "transactionDate": {
+          "type": "string",
+          "description": "The date and time of the transaction.",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string",
+          "description": "A description for the transaction."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "amount",
+        "transactionType",
+        "transactionDate"
+      ]
+    },
+    "QuizSoloHistory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "QuizSoloHistory",
+      "type": "object",
+      "description": "Represents a user's history of playing solo quizzes.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the solo quiz history entry."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N QuizSoloHistory)"
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Reference to Quiz. (Relationship: Quiz 1:N QuizSoloHistory)"
+        },
+        "completionDate": {
+          "type": "string",
+          "description": "The date and time the quiz was completed.",
+          "format": "date-time"
+        },
+        "zetraCoinReward": {
+          "type": "number",
+          "description": "The amount of ZetraCoin earned for completing the quiz."
+        },
+        "score": {
+          "type": "number",
+          "description": "The score of the user in the solo quiz."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "quizId",
+        "completionDate",
+        "zetraCoinReward"
+      ]
+    },
+    "RankedBattleHistory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RankedBattleHistory",
+      "type": "object",
+      "description": "Represents a user's history of participating in ranked battles.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ranked battle history entry."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N RankedBattleHistory)"
+        },
+        "battleDate": {
+          "type": "string",
+          "description": "The date and time of the battle.",
+          "format": "date-time"
+        },
+        "gloryMarkChange": {
+          "type": "number",
+          "description": "The amount of GloryMark gained or lost in the battle."
+        },
+        "zetraCoinReward": {
+          "type": "number",
+          "description": "The amount of ZetraCoin earned in the battle (if any)."
+        },
+        "rank": {
+          "type": "number",
+          "description": "The final rank of the user in the battle."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "battleDate",
+        "gloryMarkChange"
+      ]
+    },
+    "Tournament": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Tournament",
+      "type": "object",
+      "description": "Represents a tournament in the Quizetra platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the tournament."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the tournament."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date and time of the tournament.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date and time of the tournament.",
+          "format": "date-time"
+        },
+        "entryFee": {
+          "type": "number",
+          "description": "The entry fee for the tournament in ZetraCoin."
+        },
+        "prizePool": {
+          "type": "number",
+          "description": "The total prize pool for the tournament in ZetraCoin."
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Reference to Quiz. (Relationship: Quiz 1:N Tournament)"
+        },
+        "creatorId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Tournament)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "startDate",
+        "endDate",
+        "entryFee",
+        "prizePool",
+        "quizId",
+        "creatorId"
+      ]
+    },
+    "TournamentHistory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TournamentHistory",
+      "type": "object",
+      "description": "Represents a user's history of participating in tournaments.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the tournament history entry."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N TournamentHistory)"
+        },
+        "tournamentId": {
+          "type": "string",
+          "description": "Reference to Tournament. (Relationship: Tournament 1:N TournamentHistory)"
+        },
+        "placement": {
+          "type": "number",
+          "description": "The user's final placement in the tournament."
+        },
+        "zetraCoinReward": {
+          "type": "number",
+          "description": "The amount of ZetraCoin earned as a reward for the placement."
+        },
+        "score": {
+          "type": "number",
+          "description": "The score of the user in the tournament."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "tournamentId",
+        "placement",
+        "zetraCoinReward"
+      ]
+    },
+    "TierRank": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TierRank",
+      "type": "object",
+      "description": "Represents a tier rank in the game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the tier rank."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the tier rank (e.g., Rookie, Challenger)."
+        },
+        "minGloryMark": {
+          "type": "number",
+          "description": "The minimum GloryMark required to achieve this tier rank."
+        },
+        "maxGloryMark": {
+          "type": "number",
+          "description": "The maximum GloryMark allowed in this tier rank."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "minGloryMark",
+        "maxGloryMark"
+      ]
+    },
+    "DailyMission": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DailyMission",
+      "type": "object",
+      "description": "Represents a daily mission for the user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the daily mission."
+        },
+        "description": {
+          "type": "string",
+          "description": "The description of the mission (e.g., 'Answer 5 math questions')."
+        },
+        "reward": {
+          "type": "number",
+          "description": "The ZetraCoin reward for completing the mission."
+        },
+        "missionType": {
+          "type": "string",
+          "description": "The type of mission."
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "reward"
+      ]
+    },
+    "UserDailyMission": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserDailyMission",
+      "type": "object",
+      "description": "Represents a users daily mission.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user daily mission."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N UserDailyMission)"
+        },
+        "dailyMissionId": {
+          "type": "string",
+          "description": "Reference to DailyMission. (Relationship: DailyMission 1:N UserDailyMission)"
+        },
+        "isCompleted": {
+          "type": "boolean",
+          "description": "Is the daily mission completed."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "dailyMissionId",
+        "isCompleted"
+      ]
+    },
+    "Referral": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Referral",
+      "type": "object",
+      "description": "Represents a Referral.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Referral."
+        },
+        "referrerId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Referral).  The user that is refering another user."
+        },
+        "refereeId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Referral).  The user that is being refered."
+        },
+        "dateRefered": {
+          "type": "string",
+          "description": "The date that the user was refered.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "referrerId",
+        "refereeId",
+        "dateRefered"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information.  Path-based ownership ensures only the authenticated user (or admin roles, if implemented via a separate collection) can access user data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quizzes/{quizId}",
+        "definition": {
+          "entityName": "Quiz",
+          "schema": {
+            "$ref": "#/backend/entities/Quiz"
+          },
+          "description": "Stores quiz information. Access control can be managed at the quiz level, potentially using a 'creatorId' field or a dedicated 'quiz_access' collection if more complex permissions are required.",
+          "params": [
+            {
+              "name": "quizId",
+              "description": "The unique identifier for the quiz."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quizzes/{quizId}/questions/{questionId}",
+        "definition": {
+          "entityName": "Question",
+          "schema": {
+            "$ref": "#/backend/entities/Question"
+          },
+          "description": "Stores questions associated with a quiz.  The 'quizId' path parameter ensures questions are scoped to their respective quizzes.  Access is determined by the quiz's access rules.",
+          "params": [
+            {
+              "name": "quizId",
+              "description": "The unique identifier for the quiz."
+            },
+            {
+              "name": "questionId",
+              "description": "The unique identifier for the question."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/zetraCoinTransactions/{transactionId}",
+        "definition": {
+          "entityName": "ZetraCoinTransaction",
+          "schema": {
+            "$ref": "#/backend/entities/ZetraCoinTransaction"
+          },
+          "description": "Stores ZetraCoin transaction history for each user. Path-based ownership ensures only the user (or admin roles) can access their transaction history.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "transactionId",
+              "description": "The unique identifier for the transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/quizSoloHistory/{historyId}",
+        "definition": {
+          "entityName": "QuizSoloHistory",
+          "schema": {
+            "$ref": "#/backend/entities/QuizSoloHistory"
+          },
+          "description": "Stores the solo quiz history for each user.  Path-based ownership ensures only the user (or admin roles) can access their solo quiz history.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "historyId",
+              "description": "The unique identifier for the quiz solo history entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/rankedBattleHistory/{historyId}",
+        "definition": {
+          "entityName": "RankedBattleHistory",
+          "schema": {
+            "$ref": "#/backend/entities/RankedBattleHistory"
+          },
+          "description": "Stores ranked battle history for each user. Path-based ownership ensures only the user (or admin roles) can access their ranked battle history.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "historyId",
+              "description": "The unique identifier for the ranked battle history entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tournaments/{tournamentId}",
+        "definition": {
+          "entityName": "Tournament",
+          "schema": {
+            "$ref": "#/backend/entities/Tournament"
+          },
+          "description": "Stores tournament information.  Access control can be managed using the 'creatorId' field to determine the tournament creator.",
+          "params": [
+            {
+              "name": "tournamentId",
+              "description": "The unique identifier for the tournament."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tournaments/{tournamentId}/tournamentHistory/{historyId}",
+        "definition": {
+          "entityName": "TournamentHistory",
+          "schema": {
+            "$ref": "#/backend/entities/TournamentHistory"
+          },
+          "description": "Stores tournament history. The document includes the tournamentId. For QAPs, security rules can ensure users can only list histories associated with tournaments they participated in by checking the `userId` against the authenticated user, or tournament creators can list histories for tournaments they own.",
+          "params": [
+            {
+              "name": "tournamentId",
+              "description": "The unique identifier for the tournament."
+            },
+            {
+              "name": "historyId",
+              "description": "The unique identifier for the tournament history entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tierRanks/{tierRankId}",
+        "definition": {
+          "entityName": "TierRank",
+          "schema": {
+            "$ref": "#/backend/entities/TierRank"
+          },
+          "description": "Stores tier rank definitions. This collection is globally readable to define the ranking system.",
+          "params": [
+            {
+              "name": "tierRankId",
+              "description": "The unique identifier for the tier rank."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/dailyMissions/{dailyMissionId}",
+        "definition": {
+          "entityName": "DailyMission",
+          "schema": {
+            "$ref": "#/backend/entities/DailyMission"
+          },
+          "description": "Stores daily mission definitions. This collection is globally readable by all users to get available missions.",
+          "params": [
+            {
+              "name": "dailyMissionId",
+              "description": "The unique identifier for the daily mission."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/userDailyMissions/{userDailyMissionId}",
+        "definition": {
+          "entityName": "UserDailyMission",
+          "schema": {
+            "$ref": "#/backend/entities/UserDailyMission"
+          },
+          "description": "Stores the daily mission for each user. Path-based ownership ensures that only the user can read their daily mission data, or admin roles.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "userDailyMissionId",
+              "description": "The unique identifier for the user daily mission."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/referrals/{referralId}",
+        "definition": {
+          "entityName": "Referral",
+          "schema": {
+            "$ref": "#/backend/entities/Referral"
+          },
+          "description": "Stores referral information. For QAPs, security rules can ensure only authenticated users can view referrals where they are either the referrer or referee.  Consider separate collections `/users/{userId}/referralsGiven` and `/users/{userId}/referralsReceived` if access patterns require listing only referrals given or received.",
+          "params": [
+            {
+              "name": "referralId",
+              "description": "The unique identifier for the referral."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the Quizetra application.  The core principle applied is Authorization Independence via Denormalization to avoid using `get()` calls in security rules. This is achieved by denormalizing relevant authorization data into subcollections where needed.\n\nThe structure supports the required QAPs (Rules Are Not Filters) through structural segregation.  User-specific data is stored under the `/users/{userId}` path, ensuring that list operations can be secured based on the authenticated user's ID. Collaborative data, such as tournament participation, could potentially use membership maps if collaborative features are expanded in the future, ensuring roles are managed within the database itself (DBAC). Global roles, if implemented, would use dedicated collections such as `/roles_admin/{uid}`.\n\nThe design prioritizes predictable schema and explicit state modeling, using a single `status` field and avoiding dynamic keys wherever possible."
+  }
+}
