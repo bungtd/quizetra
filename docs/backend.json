@@ -83,10 +83,6 @@
           "type": "string",
           "description": "Unique identifier for the question."
         },
-        "quizId": {
-          "type": "string",
-          "description": "Reference to Quiz. (Relationship: Quiz 1:N Question)"
-        },
         "text": {
           "type": "string",
           "description": "The text of the question."
@@ -117,7 +113,6 @@
       },
       "required": [
         "id",
-        "quizId",
         "text",
         "correctAnswerIndex",
         "answers"
@@ -479,34 +474,14 @@
         }
       },
       {
-        "path": "/quizzes/{quizId}",
-        "definition": {
-          "entityName": "Quiz",
-          "schema": {
-            "$ref": "#/backend/entities/Quiz"
-          },
-          "description": "Stores quiz information. Access control can be managed at the quiz level, potentially using a 'creatorId' field or a dedicated 'quiz_access' collection if more complex permissions are required.",
-          "params": [
-            {
-              "name": "quizId",
-              "description": "The unique identifier for the quiz."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/quizzes/{quizId}/questions/{questionId}",
+        "path": "/questions/{questionId}",
         "definition": {
           "entityName": "Question",
           "schema": {
             "$ref": "#/backend/entities/Question"
           },
-          "description": "Stores questions associated with a quiz.  The 'quizId' path parameter ensures questions are scoped to their respective quizzes.  Access is determined by the quiz's access rules.",
+          "description": "Stores all questions globally for easy management by admins.",
           "params": [
-            {
-              "name": "quizId",
-              "description": "The unique identifier for the quiz."
-            },
             {
               "name": "questionId",
               "description": "The unique identifier for the question."
