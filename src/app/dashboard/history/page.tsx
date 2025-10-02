@@ -69,8 +69,8 @@ export default function HistoryPage() {
                         <TableCell
                           className={cn(
                             'text-right font-semibold',
-                            match.zetraCoinChange > 0 && 'text-green-600',
-                            match.zetraCoinChange < 0 && 'text-red-600'
+                            match.zetraCoinChange > 0 ? 'text-green-600' : '',
+                            match.zetraCoinChange < 0 ? 'text-red-600' : ''
                           )}
                         >
                           {match.zetraCoinChange > 0 ? '+' : ''}
@@ -79,8 +79,8 @@ export default function HistoryPage() {
                         <TableCell
                           className={cn(
                             'text-right font-semibold',
-                            match.gloryMarkChange > 0 && 'text-green-600',
-                            match.gloryMarkChange < 0 && 'text-red-600'
+                            match.gloryMarkChange > 0 ? 'text-green-600' : '',
+                            match.gloryMarkChange < 0 ? 'text-red-600' : ''
                           )}
                         >
                           {match.gloryMarkChange > 0 ? '+' : ''}
