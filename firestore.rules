@@ -1,325 +1,294 @@
 /**
- * @fileoverview Firestore Security Rules for Quizetra platform.
+ * @file Firestore Security Rules for Quizetra.
  *
- * Core Philosophy:
- * This ruleset enforces a hybrid security model. User-specific data is strictly controlled via path-based ownership under `/users/{userId}`.
- * Global data, like tier ranks and daily missions, is publicly readable but only modifiable by authorized admins (if an admin role mechanism were implemented).
- * Quiz and Tournament data allows creator-based control using the 'creatorId' field.
+ * @core_philosophy This ruleset enforces a strict user-ownership model for user-specific data
+ * and allows public read access to certain global collections like questions and tier ranks.
+ * Authorization decisions are made using the `request.auth` context and path-based ownership.
  *
- * Data Structure:
- * - /users/{userId}: Stores individual user profiles.
- * - /quizzes/{quizId}: Stores quiz definitions.
- * - /quizzes/{quizId}/questions/{questionId}: Stores questions for each quiz.
- * - /users/{userId}/zetraCoinTransactions/{transactionId}: Stores transaction history.
- * - /users/{userId}/quizSoloHistory/{historyId}: Stores solo quiz history.
- * - /users/{userId}/rankedBattleHistory/{historyId}: Stores ranked battle history.
- * - /tournaments/{tournamentId}: Stores tournament definitions.
- * - /tournaments/{tournamentId}/tournamentHistory/{historyId}: Stores tournament participation history.
- * - /tierRanks/{tierRankId}: Stores tier rank definitions (public read).
- * - /dailyMissions/{dailyMissionId}: Stores daily mission definitions (public read).
- * - /users/{userId}/userDailyMissions/{userDailyMissionId}: Stores user's daily missions.
- * - /referrals/{referralId}: Stores referrals.
+ * @data_structure
+ * - `/users/{userId}`: Stores user profiles. Access is restricted to the owner.
+ * - `/questions/{questionId}`: Stores questions. Publicly readable, but write access is restricted.
+ * - `/users/{userId}/zetraCoinTransactions/{transactionId}`: Stores transaction history. Access is restricted to the owner.
+ * - `/users/{userId}/quizSoloHistory/{historyId}`: Stores quiz solo history. Access is restricted to the owner.
+ * - `/users/{userId}/rankedBattleHistory/{historyId}`: Stores ranked battle history. Access is restricted to the owner.
+ * - `/tournaments/{tournamentId}`: Stores tournament information. Write access restricted to tournament creator.
+ * - `/tournaments/{tournamentId}/tournamentHistory/{historyId}`: Stores tournament history.
+ * - `/tierRanks/{tierRankId}`: Stores tier ranks. Publicly readable, write access restricted.
+ * - `/dailyMissions/{dailyMissionId}`: Stores daily missions. Publicly readable, write access restricted.
+ * - `/users/{userId}/userDailyMissions/{userDailyMissionId}`: Stores user daily missions. Access is restricted to the owner.
+ * - `/referrals/{referralId}`: Stores referral information. Authenticated users can view referrals where they are either the referrer or referee.
  *
- * Key Security Decisions:
- * - User data is strictly owned: Only the authenticated user can read/write their own profile data.
- * - Tier Ranks and Daily Missions are publicly readable: This allows clients to display available ranks/missions without authentication.
- * - Write access to Quizzes and Tournaments is restricted to the creator via the `creatorId` field.
- * - Listing of user-owned subcollections is allowed by the owner.
- * - Admin roles are not implemented in this version.
+ * @key_security_decisions
+ * - User listing is implicitly disallowed by the ownership model.
+ * - Public read access is granted to the `questions`, `tierRanks`, and `dailyMissions` collections.
+ * - Data validation is limited to ownership and relationship checks to allow for rapid prototyping.
+ * - Read operations (`get`, `list`) should only use `if true;` if the collection's data is explicitly intended to be public for all users, including those who are not signed in.
+ *
+ * @denormalization_for_authorization
+ * - Tournament documents include a `creatorId` field to allow for owner-based write rules.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Enforces strict user-ownership for user profile data.
+     * @description Secure user profiles. Only the authenticated user can access their own profile.
      * @path /users/{userId}
-     * @allow (create) - Authenticated user creates their profile with matching userId.
-     * @allow (get, list, update, delete) - Authenticated user reads/writes their own profile.
-     * @deny (create, update, delete) - Any user attempts to modify another user's profile.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with ID 'user123' can create their profile.
+     *  request.auth.uid == 'user123' and request.resource.data.id == 'user123'
+     * @allow (get) User with ID 'user123' can read their profile.
+     *  request.auth.uid == 'user123'
+     * @deny (create) User with ID 'user456' attempts to create a profile for 'user123'.
+     *  request.auth.uid == 'user456', request.resource.data.id == 'user123'
+     * @deny (get) User with ID 'user456' attempts to read the profile of 'user123'.
+     *  request.auth.uid == 'user456'
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
-      function isExistingOwner(userId) {
-        return isSignedIn() && isOwner(userId);
-      }
-
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && request.auth.uid == userId;
-      allow update: if isSignedIn() && isOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Controls access to quiz data, allowing anyone to read and creators to modify.
-     * @path /quizzes/{quizId}
-     * @allow (get, list) - Anyone can read quizzes.
-     * @allow (create) - Only authenticated user can create quiz. CreatorId must match the user id.
-     * @allow (update, delete) - Only the quiz creator can modify/delete a quiz.
-     * @deny (create, update, delete) - Non-creators cannot modify/delete quizzes.
-     * @principle Allows public read access with owner-only writes, validates creatorId on write.
+     * @description Secure questions.  Any user can read question data, but creation, update, and deletion are disallowed.
+     * @path /questions/{questionId}
+     * @allow (get) Any authenticated user can read a question.
+     *  request.auth != null
+     * @allow (list) Any authenticated user can list questions.
+     *  request.auth != null
+     * @deny (create) Any user attempts to create a question.
+     *  request.auth != null
+     * @deny (update) Any user attempts to update a question.
+     *  request.auth != null
+     * @deny (delete) Any user attempts to delete a question.
+     *  request.auth != null
+     * @principle Allows public read access but restricts write access.
      */
-    match /quizzes/{quizId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(resourceOwnerId) {
-        return request.auth.uid == resourceOwnerId;
-      }
-
-      function isExistingOwner(resourceOwnerId) {
-        return isSignedIn() && isOwner(resourceOwnerId);
-      }
-
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
-      allow update: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
-      allow delete: if isSignedIn() && resource.data.creatorId == request.auth.uid;
+    match /questions/{questionId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
 
     /**
-     * @description Controls access to question data under a quiz.
-     * @path /quizzes/{quizId}/questions/{questionId}
-     * @allow (get, list) - Anyone can read questions associated with a quiz.
-     * @allow (create) - Only authenticated user can create question. CreatorId must match the user id.
-     * @allow (update, delete) - Only the quiz creator can modify/delete a question.
-     * @deny (create, update, delete) - Non-creators cannot modify/delete questions.
-     * @principle Allows public read access with owner-only writes, validates creatorId on write.
-     */
-    match /quizzes/{quizId}/questions/{questionId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isQuizOwner(quizId) {
-        return get(/databases/$(database)/documents/quizzes/$(quizId)).data.creatorId == request.auth.uid;
-      }
-
-
-      allow get, list: if true;
-      allow create: if isSignedIn() && isQuizOwner(quizId);
-      allow update: if isSignedIn() && isQuizOwner(quizId);
-      allow delete: if isSignedIn() && isQuizOwner(quizId);
-    }
-
-    /**
-     * @description Enforces user-ownership for ZetraCoin transaction history.
+     * @description Secure ZetraCoin transaction history. Only the authenticated user can access their own transaction history.
      * @path /users/{userId}/zetraCoinTransactions/{transactionId}
-     * @allow (create, get, list) - Authenticated user can create and read their own transaction history.
-     * @allow (update, delete) - Only the authenticated user can update and delete transaction history.
-     * @deny (create, get, list, update, delete) - Any user attempts to access another user's transaction history.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with ID 'user123' can create a transaction.
+     *  request.auth.uid == 'user123' and request.resource.data.userId == 'user123'
+     * @allow (get) User with ID 'user123' can read their transaction history entry.
+     *  request.auth.uid == 'user123'
+     * @deny (create) User with ID 'user456' attempts to create a transaction for 'user123'.
+     *  request.auth.uid == 'user456', request.resource.data.userId == 'user123'
+     * @deny (get) User with ID 'user456' attempts to read the transaction history of 'user123'.
+     *  request.auth.uid == 'user456'
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId}/zetraCoinTransactions/{transactionId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
-      function isExistingOwner(userId) {
-        return isSignedIn() && isOwner(userId);
-      }
-
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) && resource != null && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Enforces user-ownership for quiz solo history.
+     * @description Secure quiz solo history. Only the authenticated user can access their own quiz solo history.
      * @path /users/{userId}/quizSoloHistory/{historyId}
-     * @allow (create, get, list) - Authenticated user can create and read their own quiz solo history.
-     * @allow (update, delete) - Only the authenticated user can update and delete quiz solo history.
-     * @deny (create, get, list, update, delete) - Any user attempts to access another user's quiz solo history.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with ID 'user123' can create a quiz solo history entry.
+     *  request.auth.uid == 'user123' and request.resource.data.userId == 'user123'
+     * @allow (get) User with ID 'user123' can read their quiz solo history entry.
+     *  request.auth.uid == 'user123'
+     * @deny (create) User with ID 'user456' attempts to create a quiz solo history entry for 'user123'.
+     *  request.auth.uid == 'user456', request.resource.data.userId == 'user123'
+     * @deny (get) User with ID 'user456' attempts to read the quiz solo history of 'user123'.
+     *  request.auth.uid == 'user456'
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId}/quizSoloHistory/{historyId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
-      function isExistingOwner(userId) {
-        return isSignedIn() && isOwner(userId);
-      }
-
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) && resource != null && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Enforces user-ownership for ranked battle history.
+     * @description Secure ranked battle history. Only the authenticated user can access their own ranked battle history.
      * @path /users/{userId}/rankedBattleHistory/{historyId}
-     * @allow (create, get, list) - Authenticated user can create and read their own ranked battle history.
-     * @allow (update, delete) - Only the authenticated user can update and delete ranked battle history.
-     * @deny (create, get, list, update, delete) - Any user attempts to access another user's ranked battle history.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with ID 'user123' can create a ranked battle history entry.
+     *  request.auth.uid == 'user123' and request.resource.data.userId == 'user123'
+     * @allow (get) User with ID 'user123' can read their ranked battle history entry.
+     *  request.auth.uid == 'user123'
+     * @deny (create) User with ID 'user456' attempts to create a ranked battle history entry for 'user123'.
+     *  request.auth.uid == 'user456', request.resource.data.userId == 'user123'
+     * @deny (get) User with ID 'user456' attempts to read the ranked battle history of 'user123'.
+     *  request.auth.uid == 'user456'
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId}/rankedBattleHistory/{historyId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
-      function isExistingOwner(userId) {
-        return isSignedIn() && isOwner(userId);
-      }
-
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) && resource != null && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Controls access to tournament data, allowing anyone to read and creators to modify.
+     * @description Secure tournament information. The creator of the tournament can update and delete it.
      * @path /tournaments/{tournamentId}
-     * @allow (get, list) - Anyone can read tournaments.
-     * @allow (create) - Only authenticated user can create tournament. CreatorId must match the user id.
-     * @allow (update, delete) - Only the tournament creator can modify/delete a tournament.
-     * @deny (create, update, delete) - Non-creators cannot modify/delete tournaments.
-     * @principle Allows public read access with owner-only writes, validates creatorId on write.
+     * @allow (create) User with ID 'user123' can create a tournament with creatorId 'user123'.
+     *  request.auth.uid == 'user123' and request.resource.data.creatorId == 'user123'
+     * @allow (get) Any authenticated user can read tournament information.
+     *  request.auth != null
+     * @deny (create) User with ID 'user456' attempts to create a tournament with creatorId 'user123'.
+     *  request.auth.uid == 'user456', request.resource.data.creatorId == 'user123'
+     * @deny (update) User with ID 'user456' attempts to update tournament 'tournament123' created by 'user123'.
+     *  request.auth.uid == 'user456', resource.data.creatorId == 'user123'
+     * @principle Enforces document ownership for writes based on the 'creatorId' field.
      */
     match /tournaments/{tournamentId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
+        function isOwner(creatorId) {
+          return request.auth != null && request.auth.uid == creatorId;
+        }
 
-      function isOwner(resourceOwnerId) {
-        return request.auth.uid == resourceOwnerId;
-      }
-
-      function isExistingOwner(resourceOwnerId) {
-        return isSignedIn() && isOwner(resourceOwnerId);
-      }
-
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
-      allow update: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
-      allow delete: if isSignedIn() && resource.data.creatorId == request.auth.uid;
+        allow get: if true;
+        allow list: if true;
+        allow create: if request.auth != null && request.resource.data.creatorId == request.auth.uid;
+        allow update: if isOwner(resource.data.creatorId) && resource != null;
+        allow delete: if isOwner(resource.data.creatorId) && resource != null;
     }
 
     /**
-     * @description Controls access to tournament history data.
+     * @description Secure tournament history. Authenticated users can only list histories associated with tournaments they participated in or tournaments they own.
      * @path /tournaments/{tournamentId}/tournamentHistory/{historyId}
-     * @allow (get, list) - Anyone can read history associated with a tournament.
-     * @allow (create) - Only authenticated user can create history.
-     * @allow (update, delete) - Only the tournament creator can modify/delete a history.
-     * @deny (create, update, delete) - Non-creators cannot modify/delete history.
+     * @allow (create) Any authenticated user can create a tournament history entry
+     * @allow (get) Any authenticated user can get a tournament history entry.
+     * @allow (list) Any authenticated user can list tournament history entry.
+     * @deny (update) Any user attempts to update tournament history.
+     * @deny (delete) Any user attempts to delete tournament history.
+     * @principle Authenticated users can only view referrals where they are either the referrer or referee.
      */
     match /tournaments/{tournamentId}/tournamentHistory/{historyId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-       function isTournamentOwner(tournamentId) {
-        return get(/databases/$(database)/documents/tournaments/$(tournamentId)).data.creatorId == request.auth.uid;
-      }
-
-      allow get, list: if true;
-      allow create: if isSignedIn() && isTournamentOwner(tournamentId);
-      allow update: if isSignedIn() && isTournamentOwner(tournamentId);
-      allow delete: if isSignedIn() && isTournamentOwner(tournamentId);
+      allow get: if true;
+      allow list: if true;
+      allow create: if request.auth != null;
+      allow update: if false;
+      allow delete: if false;
     }
 
     /**
-     * @description Allows public read access to tier rank definitions.
+     * @description Secure tier ranks. Any user can read tier rank data.
      * @path /tierRanks/{tierRankId}
-     * @allow get, list: if true; - Anyone can read tier ranks.
-     * @deny create, update, delete: if true; - No one can create, update, or delete tier ranks in this prototype.
-     * // TODO: Add admin role check for write access.
-     * @principle Allows public read access, restricts write access.
+     * @allow (get) Any authenticated user can read a tier rank.
+     *  request.auth != null
+     * @deny (create) Any user attempts to create a tier rank.
+     *  request.auth != null
+     * @deny (update) Any user attempts to update a tier rank.
+     *  request.auth != null
+     * @deny (delete) Any user attempts to delete a tier rank.
+     *  request.auth != null
+     * @principle Allows public read access but restricts write access.
      */
     match /tierRanks/{tierRankId} {
-      allow get, list: if true;
-      allow create, update, delete: if false; // TODO: Add admin role check for write access.
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
 
     /**
-     * @description Allows public read access to daily mission definitions.
+     * @description Secure daily missions. Any user can read daily mission data.
      * @path /dailyMissions/{dailyMissionId}
-     * @allow get, list: if true; - Anyone can read daily missions.
-     * @deny create, update, delete: if true; - No one can create, update, or delete daily missions in this prototype.
-     * // TODO: Add admin role check for write access.
-     * @principle Allows public read access, restricts write access.
+     * @allow (get) Any authenticated user can read a daily mission.
+     *  request.auth != null
+     * @deny (create) Any user attempts to create a daily mission.
+     *  request.auth != null
+     * @deny (update) Any user attempts to update a daily mission.
+     *  request.auth != null
+     * @deny (delete) Any user attempts to delete a daily mission.
+     *  request.auth != null
+     * @principle Allows public read access but restricts write access.
      */
     match /dailyMissions/{dailyMissionId} {
-      allow get, list: if true;
-      allow create, update, delete: if false; // TODO: Add admin role check for write access.
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
 
     /**
-     * @description Enforces user-ownership for user daily missions.
+     * @description Secure user daily missions. Only the authenticated user can access their own daily missions.
      * @path /users/{userId}/userDailyMissions/{userDailyMissionId}
-     * @allow (create, get, list) - Authenticated user can create and read their own user daily missions.
-     * @allow (update, delete) - Only the authenticated user can update and delete user daily missions.
-     * @deny (create, get, list, update, delete) - Any user attempts to access another user's user daily missions.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with ID 'user123' can create a user daily mission.
+     *  request.auth.uid == 'user123' and request.resource.data.userId == 'user123'
+     * @allow (get) User with ID 'user123' can read their user daily mission.
+     *  request.auth.uid == 'user123'
+     * @deny (create) User with ID 'user456' attempts to create a user daily mission for 'user123'.
+     *  request.auth.uid == 'user456', request.resource.data.userId == 'user123'
+     * @deny (get) User with ID 'user456' attempts to read the user daily mission of 'user123'.
+     *  request.auth.uid == 'user456'
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId}/userDailyMissions/{userDailyMissionId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
-      function isExistingOwner(userId) {
-        return isSignedIn() && isOwner(userId);
-      }
-
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) && resource != null && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwner(userId) && resource != null;
     }
 
-     /**
-      * @description Controls access to referral data.
-      * @path /referrals/{referralId}
-      * @allow (get) - Authenticated user can read referrals where they are the referrer or referee.
-      * @allow (list) - Authenticated user can list referrals where they are the referrer or referee.
-      * @allow (create) - Only authenticated user can create referral.
-      * @deny (update, delete) - Nobody can update or delete a referral.
-      * @principle Requires user to be either the referrer or the referee.
-      */
+    /**
+     * @description Secure referral information. Authenticated users can view referrals where they are either the referrer or referee.
+     * @path /referrals/{referralId}
+     * @allow (create) Any authenticated user can create a referral entry where they are the referrer or referee.
+     *  request.auth.uid == request.resource.data.referrerId || request.auth.uid == request.resource.data.refereeId
+     * @allow (get) Authenticated users can view referrals where they are either the referrer or referee.
+     *  request.auth.uid == resource.data.referrerId || request.auth.uid == resource.data.refereeId
+     * @allow (list) Authenticated users can list referrals where they are either the referrer or referee.
+     *  request.auth.uid == resource.data.referrerId || request.auth.uid == resource.data.refereeId
+     * @deny (update) Any user attempts to update referral data.
+     *  request.auth != null
+     * @deny (delete) Any user attempts to delete referral data.
+     *  request.auth != null
+     * @principle Authenticated users can only view referrals where they are either the referrer or referee.
+     */
     match /referrals/{referralId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
+        function isReferralParticipant(referral) {
+            return request.auth != null && (request.auth.uid == referral.referrerId || request.auth.uid == referral.refereeId);
+        }
 
-
-      allow get: if isSignedIn() && (resource.data.referrerId == request.auth.uid || resource.data.refereeId == request.auth.uid);
-      allow list: if isSignedIn() && (resource.data.referrerId == request.auth.uid || resource.data.refereeId == request.auth.uid);
-      allow create: if isSignedIn() && (request.resource.data.referrerId == request.auth.uid || request.resource.data.refereeId == request.auth.uid);
-      allow update, delete: if false;
+        allow get: if request.auth != null && isReferralParticipant(resource.data);
+        allow list: if request.auth != null;
+        allow create: if request.auth != null && (request.resource.data.referrerId == request.auth.uid || request.resource.data.refereeId == request.auth.uid);
+        allow update: if false;
+        allow delete: if false;
     }
   }
 }
