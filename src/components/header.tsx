@@ -12,13 +12,15 @@ import {
 import { Button } from './ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Icons } from './icons';
-import { mockUser } from '@/lib/data';
 import { SidebarTrigger } from './ui/sidebar';
 import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import { Skeleton } from './ui/skeleton';
 
 export function Header() {
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
+  const { userProfile, isLoading: isProfileLoading } = useUserProfile();
   const auth = useAuth();
   const userName = user?.displayName || user?.email?.split('@')[0] || 'Guest';
   const userInitial = userName.charAt(0).toUpperCase();
@@ -29,6 +31,8 @@ export function Header() {
     }
   };
 
+  const tier = "Rookie"
+
   return (
     <header className="fixed top-0 z-30 flex h-16 w-full shrink-0 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
       <SidebarTrigger className="md:hidden" />
@@ -36,18 +40,26 @@ export function Header() {
       <div className="flex items-center gap-4">
         <div className="hidden items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-sm sm:flex">
           <Icons.zetraCoin className="size-5 text-yellow-500" />
-          <span className="font-semibold">
-            {mockUser.zetraCoin.toLocaleString('en-US', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
-          </span>
+          {isProfileLoading ? (
+            <Skeleton className="h-5 w-16" />
+          ) : (
+            <span className="font-semibold">
+              {(userProfile?.zetraCoinBalance || 0).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </span>
+          )}
         </div>
         <div className="hidden items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-sm sm:flex">
           <Icons.gloryMark className="size-5 text-purple-500" />
-          <span className="font-semibold">
-            {mockUser.gloryMark.toLocaleString()}
-          </span>
+          {isProfileLoading ? (
+             <Skeleton className="h-5 w-12" />
+          ) : (
+            <span className="font-semibold">
+              {(userProfile?.gloryMarkBalance || 0).toLocaleString()}
+            </span>
+          )}
         </div>
 
         <DropdownMenu>
@@ -63,7 +75,7 @@ export function Header() {
             <DropdownMenuLabel>
               <p>{userName}</p>
               <p className="text-xs font-normal text-muted-foreground">
-                {mockUser.tier}
+                {tier}
               </p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />

@@ -13,25 +13,79 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { useUser } from '@/firebase';
-import { mockUser, tiers } from '@/lib/data';
+import { useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { tiers } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import React, { useMemo } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { collection } from 'firebase/firestore';
 
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
-  const currentUserTier = tiers.find((t) => t.name === mockUser.tier);
-  const nextTier = tiers.find(
-    (t) => t.minGlory > (currentUserTier?.minGlory || 0)
-  );
-  const tierProgress =
-    currentUserTier && nextTier
-      ? ((mockUser.gloryMark - currentUserTier.minGlory) /
-          (nextTier.minGlory - currentUserTier.minGlory)) *
-        100
-      : 100;
+  const { userProfile, isLoading: isProfileLoading } = useUserProfile();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const [withdrawAmount, setWithdrawAmount] = React.useState('');
+
+  const { currentUserTier, nextTier, tierProgress } = useMemo(() => {
+    const currentGlory = userProfile?.gloryMarkBalance || 0;
+    const currentUserTier = tiers.slice().reverse().find(t => currentGlory >= t.minGlory);
+    const currentUserTierIndex = tiers.findIndex(t => t.name === currentUserTier?.name);
+    const nextTier = currentUserTierIndex !== -1 && currentUserTierIndex < tiers.length - 1 ? tiers[currentUserTierIndex + 1] : null;
+
+    const tierProgress =
+      currentUserTier && nextTier
+        ? ((currentGlory - currentUserTier.minGlory) /
+            (nextTier.minGlory - currentUserTier.minGlory)) *
+          100
+        : 100;
+    
+    return { currentUserTier, nextTier, tierProgress };
+  }, [userProfile]);
 
   const userName = user?.displayName || user?.email?.split('@')[0] || 'Guest';
   const userInitial = userName.charAt(0).toUpperCase();
+
+  const handleWithdraw = () => {
+    const amount = parseFloat(withdrawAmount);
+    if (!user || !firestore || !userProfile) return;
+    if (isNaN(amount) || amount < 5000) {
+      toast({
+        variant: 'destructive',
+        title: 'Invalid Amount',
+        description: 'Minimum withdrawal amount is 5,000 ZC.',
+      });
+      return;
+    }
+    if (amount > userProfile.zetraCoinBalance) {
+       toast({
+        variant: 'destructive',
+        title: 'Insufficient Funds',
+        description: 'You do not have enough ZetraCoin to withdraw that amount.',
+      });
+      return;
+    }
+
+    const transactionRef = collection(firestore, 'users', user.uid, 'zetraCoinTransactions');
+    addDocumentNonBlocking(transactionRef, {
+      userId: user.uid,
+      amount: -amount,
+      transactionType: 'withdrawal',
+      transactionDate: new Date().toISOString(),
+      description: `Withdrawal of ${amount} ZC`,
+    });
+
+    // In a real app, you would also update the user's zetraCoinBalance here.
+    // For this prototype, we'll just show a success message.
+    toast({
+      title: 'Withdrawal Initiated',
+      description: `Your withdrawal of ${amount.toLocaleString()} ZC is being processed.`,
+    });
+    setWithdrawAmount('');
+  };
+
+  const isLoading = isUserLoading || isProfileLoading;
 
   return (
     <div className="space-y-6">
@@ -46,7 +100,7 @@ export default function ProfilePage() {
         <div className="lg:col-span-1 space-y-6">
           <Card>
             <CardHeader className="items-center text-center">
-              {isUserLoading ? (
+              {isLoading ? (
                 <Skeleton className="size-24 rounded-full" />
               ) : (
                 <Avatar className="size-24 border-4 border-primary shadow-[0_0_15px_hsl(var(--primary))]">
@@ -57,10 +111,10 @@ export default function ProfilePage() {
                 </Avatar>
               )}
               <CardTitle className="pt-4">
-                {isUserLoading ? <Skeleton className="h-8 w-32" /> : userName}
+                {isLoading ? <Skeleton className="h-8 w-32" /> : userName}
               </CardTitle>
               <CardDescription>
-                {isUserLoading ? (
+                {isLoading ? (
                   <Skeleton className="h-4 w-24" />
                 ) : (
                   `Joined ${
@@ -75,9 +129,11 @@ export default function ProfilePage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="text-center">
-              <Badge className="text-base font-bold shadow-[0_0_10px_hsl(var(--primary))]">
-                {mockUser.tier}
-              </Badge>
+              {isLoading ? <Skeleton className="h-6 w-28 mx-auto" /> : (
+                <Badge className="text-base font-bold shadow-[0_0_10px_hsl(var(--primary))]">
+                  {currentUserTier?.name || 'Rookie'}
+                </Badge>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -86,19 +142,28 @@ export default function ProfilePage() {
               <CardDescription>Your journey to Grandmaster.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex justify-between text-sm font-medium mb-2">
-                <span>{currentUserTier?.name}</span>
-                <span>{nextTier?.name || 'Max Tier'}</span>
-              </div>
-              <Progress value={tierProgress} />
-              <div className="flex justify-between text-xs text-muted-foreground mt-2">
-                <span>{mockUser.gloryMark.toLocaleString()} GM</span>
-                <span>
-                  {nextTier
-                    ? `${nextTier.minGlory.toLocaleString()} to rank up`
-                    : `Highest tier!`}
-                </span>
-              </div>
+               {isLoading ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex justify-between text-sm font-medium mb-2">
+                      <span>{currentUserTier?.name}</span>
+                      <span>{nextTier?.name || 'Max Tier'}</span>
+                    </div>
+                    <Progress value={tierProgress} />
+                    <div className="flex justify-between text-xs text-muted-foreground mt-2">
+                      <span>{(userProfile?.gloryMarkBalance || 0).toLocaleString()} GM</span>
+                      <span>
+                        {nextTier
+                          ? `${nextTier.minGlory.toLocaleString()} to rank up`
+                          : `Highest tier!`}
+                      </span>
+                    </div>
+                  </>
+                )}
             </CardContent>
           </Card>
         </div>
@@ -116,27 +181,38 @@ export default function ProfilePage() {
                 <p className="text-sm font-medium text-muted-foreground">
                   Available for Withdrawal
                 </p>
-                <p className="text-3xl font-bold text-primary drop-shadow-[0_0_8px_hsl(var(--primary))]">
-                  {mockUser.zetraCoin.toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                  })}{' '}
-                  ZC
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  ≈ $
-                  {(mockUser.zetraCoin * 0.001).toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                  })}{' '}
-                  USD
-                </p>
+                 {isLoading ? <Skeleton className="h-9 w-40" /> : (
+                    <p className="text-3xl font-bold text-primary drop-shadow-[0_0_8px_hsl(var(--primary))]">
+                    {(userProfile?.zetraCoinBalance || 0).toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                    })}{' '}
+                    ZC
+                    </p>
+                 )}
+                 {isLoading ? <Skeleton className="h-5 w-24 mt-1" /> : (
+                    <p className="text-sm text-muted-foreground">
+                    ≈ $
+                    {((userProfile?.zetraCoinBalance || 0) * 0.001).toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                    })}{' '}
+                    USD
+                    </p>
+                 )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">
                   Amount to Withdraw (min. 5,000 ZC)
                 </Label>
                 <div className="flex gap-2">
-                  <Input id="amount" placeholder="e.g., 5000" type="number" />
-                  <Button>Withdraw</Button>
+                  <Input 
+                    id="amount" 
+                    placeholder="e.g., 5000" 
+                    type="number"
+                    value={withdrawAmount}
+                    onChange={(e) => setWithdrawAmount(e.target.value)}
+                    disabled={isLoading}
+                  />
+                  <Button onClick={handleWithdraw} disabled={isLoading || !withdrawAmount}>Withdraw</Button>
                 </div>
               </div>
             </CardContent>

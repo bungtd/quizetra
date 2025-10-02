@@ -1,3 +1,4 @@
+'use client';
 import {
   Card,
   CardContent,
@@ -14,12 +15,54 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { matchHistory, transactionHistory } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function HistoryPage() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const rankedHistoryQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(
+      collection(firestore, 'users', user.uid, 'rankedBattleHistory'),
+      orderBy('battleDate', 'desc'),
+      limit(20)
+    );
+  }, [firestore, user]);
+  const { data: rankedHistory, isLoading: rankedLoading } = useCollection(rankedHistoryQuery);
+
+  const soloHistoryQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(
+      collection(firestore, 'users', user.uid, 'quizSoloHistory'),
+      orderBy('completionDate', 'desc'),
+      limit(20)
+    );
+  }, [firestore, user]);
+  const { data: soloHistory, isLoading: soloLoading } = useCollection(soloHistoryQuery);
+
+  const transactionsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(
+      collection(firestore, 'users', user.uid, 'zetraCoinTransactions'),
+      orderBy('transactionDate', 'desc'),
+      limit(50)
+    );
+  }, [firestore, user]);
+  const { data: transactionHistory, isLoading: transactionsLoading } = useCollection(transactionsQuery);
+
+  const matchHistory = [
+    ...(rankedHistory || []).map(m => ({ ...m, mode: 'Battle Ranked', date: m.battleDate, result: `${m.rank || 'N/A'}/5`})),
+    ...(soloHistory || []).map(m => ({ ...m, mode: 'Quiz Solo', date: m.completionDate, result: `${m.score || 0}/10 Correct`, gloryMarkChange: 0, zetraCoinChange: m.zetraCoinReward }))
+  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  const isLoading = rankedLoading || soloLoading;
+
   return (
     <div className="space-y-6">
       <div>
@@ -56,7 +99,18 @@ export default function HistoryPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {matchHistory.map((match) => (
+                    {isLoading ? (
+                      Array.from({ length: 5 }).map((_, i) => (
+                        <TableRow key={i}>
+                          <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                          <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-32" /></TableCell>
+                          <TableCell><Skeleton className="h-5 w-20" /></TableCell>
+                          <TableCell className="text-right"><Skeleton className="h-5 w-10 ml-auto" /></TableCell>
+                          <TableCell className="text-right"><Skeleton className="h-5 w-10 ml-auto" /></TableCell>
+                        </TableRow>
+                      ))
+                    ) : matchHistory.length > 0 ? (
+                      matchHistory.map((match) => (
                       <TableRow key={match.id}>
                         <TableCell className="font-medium">
                           <Badge variant={
@@ -64,7 +118,7 @@ export default function HistoryPage() {
                             match.mode === 'Tournament' ? 'default' : 'secondary'
                           }>{match.mode}</Badge>
                         </TableCell>
-                        <TableCell className="hidden md:table-cell">{match.date}</TableCell>
+                        <TableCell className="hidden md:table-cell">{new Date(match.date).toLocaleDateString()}</TableCell>
                         <TableCell>{match.result}</TableCell>
                         <TableCell
                           className={cn(
@@ -87,7 +141,13 @@ export default function HistoryPage() {
                           {match.gloryMarkChange}
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ))) : (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center text-muted-foreground">
+                          No match history found.
+                        </TableCell>
+                      </TableRow>
+                    )}
                   </TableBody>
                 </Table>
               </div>
@@ -114,9 +174,18 @@ export default function HistoryPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {transactionHistory.map((tx) => (
+                    {transactionsLoading ? (
+                       Array.from({ length: 5 }).map((_, i) => (
+                        <TableRow key={i}>
+                          <TableCell><Skeleton className="h-5 w-32" /></TableCell>
+                          <TableCell><Skeleton className="h-5 w-48" /></TableCell>
+                          <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
+                        </TableRow>
+                       ))
+                    ) : transactionHistory && transactionHistory.length > 0 ? (
+                      transactionHistory.map((tx) => (
                       <TableRow key={tx.id}>
-                        <TableCell>{tx.date}</TableCell>
+                        <TableCell>{new Date(tx.transactionDate).toLocaleDateString()}</TableCell>
                         <TableCell className="font-medium">
                           <div className="flex items-center gap-2">
                             {tx.amount > 0 ? <ArrowUpRight className="size-4 text-green-500"/> : <ArrowDownLeft className="size-4 text-red-500" />}
@@ -133,7 +202,13 @@ export default function HistoryPage() {
                           {tx.amount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ))) : (
+                       <TableRow>
+                        <TableCell colSpan={3} className="text-center text-muted-foreground">
+                          No transactions found.
+                        </TableCell>
+                      </TableRow>
+                    )}
                   </TableBody>
                 </Table>
               </div>

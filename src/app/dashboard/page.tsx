@@ -1,3 +1,4 @@
+'use client';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -9,7 +10,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { gameModes, mockUser } from '@/lib/data';
+import { gameModes, tiers } from '@/lib/data';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -20,17 +21,24 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUserProfile } from '@/hooks/use-user-profile';
+import { collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useMemo } from 'react';
 
 function StatCard({
   icon: Icon,
   title,
   value,
   description,
+  isLoading,
 }: {
   icon: React.ElementType;
   title: string;
   value: string;
   description: string;
+  isLoading?: boolean;
 }) {
   return (
     <Card>
@@ -39,19 +47,70 @@ function StatCard({
         <Icon className="size-4 text-muted-foreground" />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        <p className="text-xs text-muted-foreground">{description}</p>
+        {isLoading ? (
+          <>
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="mt-1 h-4 w-1/2" />
+          </>
+        ) : (
+          <>
+            <div className="text-2xl font-bold">{value}</div>
+            <p className="text-xs text-muted-foreground">{description}</p>
+          </>
+        )}
       </CardContent>
     </Card>
   );
 }
 
 export default function DashboardPage() {
+  const { user } = useUser();
+  const { userProfile, isLoading: isProfileLoading } = useUserProfile();
+  const firestore = useFirestore();
+
+  const userName = user?.displayName || user?.email?.split('@')[0] || '...';
+
+  const userDailyMissionsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(
+      collection(firestore, 'users', user.uid, 'userDailyMissions'),
+      where('isCompleted', '==', false),
+      limit(3)
+    );
+  }, [firestore, user]);
+  const { data: dailyMissions, isLoading: missionsLoading } = useCollection(userDailyMissionsQuery);
+
+  const tournamentsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(
+      collection(firestore, 'tournaments'),
+      where('endDate', '>', new Date().toISOString()),
+      orderBy('endDate', 'asc'),
+      limit(3)
+    );
+  }, [firestore]);
+  const { data: tournaments, isLoading: tournamentsLoading } = useCollection(tournamentsQuery);
+
+  const tier = useMemo(() => {
+    const currentGlory = userProfile?.gloryMarkBalance || 0;
+    return tiers.slice().reverse().find(t => currentGlory >= t.minGlory)?.name || 'Rookie';
+  }, [userProfile]);
+
+  const getStartsIn = (startDate: string) => {
+    const diff = new Date(startDate).getTime() - Date.now();
+    if (diff <= 0) return 'Live';
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const minutes = Math.floor((diff / (1000 * 60)) % 60);
+    if (days > 0) return `${days}d ${hours}h`;
+    return `${hours}h ${minutes}m`;
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">
-          Welcome back, {mockUser.name}!
+          Welcome back, {isProfileLoading ? <Skeleton className="inline-block h-8 w-32" /> : userName}!
         </h1>
         <p className="text-muted-foreground">
           Ready to test your knowledge and win big?
@@ -62,22 +121,25 @@ export default function DashboardPage() {
         <StatCard
           icon={Icons.zetraCoin}
           title="ZetraCoin Balance"
-          value={mockUser.zetraCoin.toLocaleString('en-US', {
+          isLoading={isProfileLoading}
+          value={(userProfile?.zetraCoinBalance || 0).toLocaleString('en-US', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           })}
-          description="≈ $7.85 USD"
+          description={`≈ $${((userProfile?.zetraCoinBalance || 0) * 0.001).toFixed(2)} USD`}
         />
         <StatCard
           icon={Icons.gloryMark}
           title="GloryMark (MMR)"
-          value={mockUser.gloryMark.toLocaleString()}
+          isLoading={isProfileLoading}
+          value={(userProfile?.gloryMarkBalance || 0).toLocaleString()}
           description="Your current skill rating"
         />
         <StatCard
           icon={Icons.leaderboard}
           title="Tier Rank"
-          value={mockUser.tier}
+          isLoading={isProfileLoading}
+          value={tier}
           description="Current Season Rank"
         />
       </div>
@@ -116,37 +178,32 @@ export default function DashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-4">
-              <li className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Win 1 Ranked Battle</p>
-                  <p className="text-sm text-muted-foreground">
-                    Reward: 25 ZetraCoin
-                  </p>
-                </div>
-                <Button variant="outline" size="sm">
-                  Claim
-                </Button>
-              </li>
-              <li className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Complete 3 Solo Quizzes</p>
-                  <p className="text-sm text-muted-foreground">
-                    Reward: 10 ZetraCoin
-                  </p>
-                </div>
-                <Badge variant="secondary">Completed</Badge>
-              </li>
-              <li className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">
-                    Answer 5 Math questions correctly
-                  </p>
-                  <p className="text-sm text-muted-foreground">Progress: 2/5</p>
-                </div>
-                <p className="text-sm font-semibold">15 ZC</p>
-              </li>
-            </ul>
+            {missionsLoading ? (
+              <div className="space-y-4">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            ) : dailyMissions && dailyMissions.length > 0 ? (
+              <ul className="space-y-4">
+                {dailyMissions.map(mission => (
+                  <li key={mission.id} className="flex items-center justify-between">
+                    <div>
+                      {/* We need to fetch the mission description from the dailyMissions collection */}
+                      <p className="font-medium">Mission: {mission.dailyMissionId.slice(0, 5)}...</p>
+                      <p className="text-sm text-muted-foreground">
+                        Reward: ... ZetraCoin
+                      </p>
+                    </div>
+                     <Button variant="outline" size="sm">
+                       Claim
+                     </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">No active missions.</p>
+            )}
           </CardContent>
         </Card>
         <Card>
@@ -155,36 +212,34 @@ export default function DashboardPage() {
             <CardDescription>Join the next big event.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tournament</TableHead>
-                  <TableHead>Starts In</TableHead>
-                  <TableHead className="text-right">Prize Pool</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="font-medium">Weekly Wonders</TableCell>
-                  <TableCell>2h 15m</TableCell>
-                  <TableCell className="text-right">150,000 ZC</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium">
-                    Pop Culture Clash
-                  </TableCell>
-                  <TableCell>1d 4h</TableCell>
-                  <TableCell className="text-right">50,000 ZC</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium">
-                    History Buffs Battle
-                  </TableCell>
-                  <TableCell>3d 8h</TableCell>
-                  <TableCell className="text-right">75,000 ZC</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+             {tournamentsLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : tournaments && tournaments.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tournament</TableHead>
+                    <TableHead>Starts In</TableHead>
+                    <TableHead className="text-right">Prize Pool</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {tournaments.map(t => (
+                    <TableRow key={t.id}>
+                      <TableCell className="font-medium">{t.name}</TableCell>
+                      <TableCell>{getStartsIn(t.startDate)}</TableCell>
+                      <TableCell className="text-right">{t.prizePool.toLocaleString()} ZC</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+                <p className="text-center text-muted-foreground">No upcoming tournaments.</p>
+            )}
           </CardContent>
         </Card>
       </div>
