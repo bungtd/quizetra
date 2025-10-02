@@ -17,7 +17,7 @@ export default function DashboardLayout({
 }) {
   return (
     <SidebarProvider>
-      <div className="relative min-h-screen">
+      <div className="flex min-h-screen w-full">
         <Sidebar>
           <SidebarHeader>
             <div className="flex h-16 items-center justify-between px-2">
@@ -29,7 +29,7 @@ export default function DashboardLayout({
           </SidebarContent>
         </Sidebar>
         <SidebarInset>
-            <div className="flex h-screen flex-col">
+            <div className="flex max-h-screen w-full flex-col">
               <Header />
               <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
                 {children}

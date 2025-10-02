@@ -12,8 +12,8 @@ const rules = [
 
 export default function SoloQuizPage() {
   return (
-    <div className="flex w-full items-start justify-center py-10">
-      <Card className="w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
+      <Card>
         <CardHeader className="text-center">
             <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <CheckCircle2 className="size-10" />
