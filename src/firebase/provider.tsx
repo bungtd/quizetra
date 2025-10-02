@@ -86,11 +86,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       async (firebaseUser) => { // Auth state determined
         if (firebaseUser) {
           const idTokenResult = await getIdTokenResult(firebaseUser);
-          let isAdmin = idTokenResult.claims.isAdmin === true;
-          // Temporary hardcode for development: treat specific UID as admin
-          if (firebaseUser.uid === 'xy3yGz9tVKXgx1PgeQlcmyaarOX2') {
-            isAdmin = true;
-          }
+          const isAdmin = idTokenResult.claims.isAdmin === true;
           setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null, isAdmin });
         } else {
           setUserAuthState({ user: null, isUserLoading: false, userError: null, isAdmin: false });
